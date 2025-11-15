@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-gray-100">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Floor Plan Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* Base */
+        html, body {
+            
+        }
+
+        /* Interactive Mouse Glow (Aurora) */
+        #mouse-aurora {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #8b5cf633 0%, transparent 60%);
+            box-shadow: 0 0 100px #8b5cf644;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s;
+            opacity: 0;
+            will-change: transform;
+            z-index: 0;
+        }
+
+        body:hover #mouse-aurora {
+            opacity: 1;
+        }
+
+
+        /* Animated Gradient */
+        .animated-gradient {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899);
+            background-size: 300% 300%;
+            animation: gradientFlow 6s ease infinite;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+            border-radius: 14px;
+        }
+        .animated-gradient:hover:not(:disabled) {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 10px 35px rgba(139, 92, 246, 0.35);
+        }
+        .animated-gradient:disabled {
+            background: #4b5563; /* gray-600 */
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Smooth Fade-Up Animation */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUpAnim 0.8s ease forwards;
+        }
+        @keyframes fadeUpAnim {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Image reveal animation */
+        .image-reveal {
+            opacity: 0;
+            animation: fadeUpAnim 1s ease 0.2s forwards;
+        }
+
+        /* Glow on focus */
+        .input-glow:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px #3b82f680;
+            border-color: #3b82f6;
+        }
+
+        /* Simple checkbox styling */
+        .custom-checkbox {
+            width: 1.25rem; /* w-5 */
+            height: 1.25rem; /* h-5 */
+            accent-color: #3b82f6; /* blue-500 */
+        }
+
+        /* --- NEW LOADER STYLES --- */
+
+        /* Animated Orb */
+        #orb {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            /* The app's signature gradient */
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899);
+            background-size: 300% 300%;
+            animation: gradientFlow 6s ease infinite, pulse 2.5s ease-in-out infinite;
+            box-shadow: 0 0 80px #8b5cf680, 0 0 40px #ec489950;
+            position: relative;
+            
+            /* Glassmorphism */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid #ffffff1a;
+            margin-left: auto; /* Center the orb */
+            margin-right: auto; /* Center the orb */
+        }
+
+        /* Copied from loading_demo_v2.html keyframes */
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 0.9;
+                box-shadow: 0 0 80px #8b5cf680, 0 0 40px #ec489950;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 1;
+                box-shadow: 0 0 120px #8b5cf6, 0 0 60px #ec489980;
+            }
+        }
+        
+        /* Status Message */
+        #loadingMessage {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: #d1d5db; /* gray-300 */
+            /* margin-top provided by space-y-4 on parent */
+            animation: textPulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes textPulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+        /* --- END NEW LOADER STYLES --- */
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center px-4 py-10 font-[Inter] tracking-tight">
+
+    <!-- Interactive Mouse Aurora -->
+    <div id="mouse-aurora"></div>
+
+    <!-- HEADER -->
+    <header class="text-center mb-10 fade-up" style="animation-delay: 0.1s">
+        <h1 class="text-5xl font-extrabold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent drop-shadow-lg">
+            🏗️ Floor Plan Generator
+        </h1>
+        <p class="text-gray-400 mt-3 text-lg">AI-powered floor plan creation</p>
+    </header>
+
+    <!-- MAIN CARD -->
+    <main class="w-full max-w-4xl bg-slate-900/60 backdrop-blur-xl rounded-3xl border border-slate-800 p-6 sm:p-10 shadow-2xl fade-up
+          relative overflow-hidden"
+          style="animation-delay: 0.2s">
+        
+        <!-- Mouse Follow Glow (REMOVED) -->
+        <!-- <div id="mouse-glow" ... </div> -->
+
+        <!-- FORM -->
+        <form id="floorPlanForm" class="space-y-8 relative z-10">
+
+            <div>
+                <label for="prompt" class="text-sm font-semibold text-blue-300 mb-2 block transition-colors duration-300">Design Description</label>
+                <textarea id="prompt" rows="4"
+                    class="w-full p-4 bg-slate-800/60 border border-slate-700 hover:border-slate-600 rounded-xl text-gray-100 input-glow transition-all duration-300"
+                    placeholder="e.g., 'A modern apartment with an open kitchen, large living room, and a master bedroom with an en-suite bathroom...'"
+                ></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div>
+                    <label for="area" class="text-sm text-blue-300 block mb-1">Area (sq ft)</label>
+                    <input id="area" type="number" value="1000" min="100"
+                           class="w-full p-3 bg-slate-800/60 border border-slate-700 hover:border-slate-600 rounded-xl input-glow transition-all duration-300" />
+                </div>
+
+                <div>
+                    <label for="rooms" class="text-sm text-blue-300 block mb-1">Bedrooms</label>
+                    <input id="rooms" type="number" value="3" min="0"
+                           class="w-full p-3 bg-slate-800/60 border border-slate-700 hover:border-slate-600 rounded-xl input-glow transition-all duration-300" />
+                </div>
+
+                <div>
+                    <label for="bathrooms" class="text-sm text-blue-300 block mb-1">Bathrooms</label>
+                    <input id="bathrooms" type="number" value="1" min="1"
+                           class="w-full p-3 bg-slate-800/60 border border-slate-700 hover:border-slate-600 rounded-xl input-glow transition-all duration-300" />
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <input id="balcony" type="checkbox" class="custom-checkbox" />
+                <label for="balcony" class="text-gray-300 text-sm cursor-pointer">Include Balcony</label>
+            </div>
+            
+            <!-- API Endpoint Toggle -->
+            <!-- <div class="flex items-center gap-3 p-3 bg-slate-800 rounded-lg">
+                <input id="useTestApi" type="checkbox" class="custom-checkbox" checked />
+                <label for="useTestApi" class="text-gray-300 text-sm cursor-pointer">Use 🧪 Test API (Generates dummy image)</label>
+            </div> -->
+
+            <!-- ANIMATED BUTTON -->
+            <button id="generateBtn" type="submit"
+                class="animated-gradient w-full py-3 text-white rounded-xl font-bold mt-5">
+                ✨ Generate
+            </button>
+
+        </form>
+
+        <!-- RESULTS -->
+        <section id="resultsSection" class="hidden mt-12">
+            
+            <!-- LOADING STATE (MODIFIED) -->
+            <div id="loadingScreen" class="hidden text-center space-y-4 fade-up">
+                <!-- OLD SPINNER
+                <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <p id="loadingMessage" class="text-blue-300 text-lg animate-pulse">Generating floor plan…</p>
+                <p class="text-sm text-gray-400">This may take up to a minute.</p>
+                -->
+                
+                <!-- NEW ORB LOADER -->
+                <div id="orb"></div>
+                <p id="loadingMessage">Generating...</p>
+                <!-- The JS will cycle this text -->
+            </div>
+
+            <!-- OUTPUT DISPLAY -->
+            <div id="resultsDisplay" class="hidden space-y-6 fade-up">
+                <img id="generatedImage" alt="Generated floor plan"
+                     class="w-full rounded-2xl shadow-xl border border-slate-700 transition hover:scale-[1.01] hover:shadow-2xl" />
+
+                <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+                    <button id="downloadBtn" class="animated-gradient px-8 py-2 text-white font-semibold rounded-lg w-full sm:w-auto">
+                        ⬇ Download
+                    </button>
+                     <button id="retryBtn" class="py-2 px-8 bg-slate-700 rounded-lg hover:bg-slate-600 transition w-full sm:w-auto">
+                         Generate Another
+                     </button>
+                </div>
+            </div>
+
+            <!-- ERROR DISPLAY -->
+            <div id="errorDisplay" class="hidden text-center fade-up p-6 bg-red-900/20 border border-red-700 rounded-xl">
+                <p class="text-red-400 font-semibold text-lg">Something went wrong!</p>
+                <p id="errorMessage" class="text-red-300 mt-2">Could not generate image.</p>
+                <button id="errorRetryBtn" class="mt-4 py-2 px-4 bg-slate-700 rounded-lg hover:bg-slate-600 transition">
+                    Try Again
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="mt-10 text-gray-500 text-sm fade-up" style="animation-delay: 0.3s">
+        Powered by Stable Diffusion (Automatic1111)
+    </footer>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
